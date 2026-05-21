@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build with AI — Validador de Propuestas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue:   #4285F4;
+      --red:    #EA4335;
+      --yellow: #FBBC05;
+      --green:  #34A853;
+      --ink:    #0a0a0f;
+      --muted:  #4a4a5e;
+      --surface:#f0eff7;
+      --card:   #ffffff;
+      --mono:   'Space Mono', monospace;
+      --sans:   'DM Sans', sans-serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--surface);color:var(--ink);min-height:100vh;overflow-x:hidden}
+    body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+      background-image:linear-gradient(rgba(66,133,244,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(66,133,244,.05) 1px,transparent 1px);
+      background-size:40px 40px}
+    .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:44px 20px 80px}
+    /* HEADER */
+    header{text-align:center;margin-bottom:48px}
+    .dots{display:flex;gap:10px;justify-content:center;margin-bottom:22px}
+    .dot{width:17px;height:17px;border-radius:50%;animation:pulse 2.4s ease-in-out infinite}
+    .dot:nth-child(1){background:var(--blue);animation-delay:0s}
+    .dot:nth-child(2){background:var(--red);animation-delay:.2s}
+    .dot:nth-child(3){background:var(--yellow);animation-delay:.4s}
+    .dot:nth-child(4){background:var(--green);animation-delay:.6s}
+    @keyframes pulse{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.15)}}
+    .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
+    h1{font-family:var(--mono);font-size:clamp(24px,5vw,40px);font-weight:700;line-height:1.1}
+    h1 span{background:linear-gradient(135deg,var(--blue),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .sub{margin-top:13px;color:var(--muted);font-size:14.5px;max-width:460px;margin-inline:auto;line-height:1.6}
+    /* CARD */
+    .card{background:var(--card);border:1px solid rgba(66,133,244,.18);border-radius:14px;padding:36px;
+      box-shadow:0 4px 24px rgba(10,10,15,.07),0 0 40px rgba(66,133,244,.12);position:relative;overflow:hidden}
+    .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+      background:linear-gradient(90deg,var(--blue),var(--red),var(--yellow),var(--green))}
+    /* FORM */
+    .fg{margin-bottom:22px}
+    label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+    label .req{color:var(--red);margin-left:2px}
+    input,select,textarea{width:100%;padding:12px 15px;border:1.5px solid rgba(66,133,244,.2);border-radius:9px;
+      background:#fafbff;font-family:var(--sans);font-size:15px;color:var(--ink);outline:none;
+      transition:border-color .2s,box-shadow .2s}
+    input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(66,133,244,.12);background:#fff}
+    textarea{min-height:155px;resize:vertical;line-height:1.6}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:500px){.row2{grid-template-columns:1fr}}
+    /* word bar */
+    .wbar{margin-top:9px;display:flex;align-items:center;gap:11px}
+    .wtrack{flex:1;height:4px;background:#e8e8f0;border-radius:99px;overflow:hidden}
+    .wfill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));width:0%;transition:width .4s}
+    .wlabel{font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap;min-width:72px;text-align:right}
+    /* BUTTON */
+    .btn{width:100%;padding:14px 20px;background:var(--blue);color:#fff;border:none;border-radius:9px;
+      font-family:var(--mono);font-size:12px;letter-spacing:.08em;font-weight:700;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;gap:10px;
+      transition:background .2s,transform .15s,box-shadow .2s;margin-top:6px}
+    .btn:hover:not(:disabled){background:#3070e0;box-shadow:0 6px 20px rgba(66,133,244,.35);transform:translateY(-1px)}
+    .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+    .spin{width:17px;height:17px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;
+      animation:spin .7s linear infinite;display:none}
+    .btn.loading .spin{display:block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    /* RESULT */
+    #result{margin-top:28px;display:none;animation:slideUp .4s ease}
+    @keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    .rhead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:9px 9px 0 0;
+      font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em}
+    .rhead.ok{background:#e8f5e9;color:var(--green);border:1.5px solid #a5d6a7;border-bottom:none}
+    .rhead.err{background:#fdecea;color:var(--red);border:1.5px solid #f5c6c2;border-bottom:none}
+    .rbody{padding:22px;border-radius:0 0 9px 9px;border:1.5px solid #e0e0f0;border-top:none;background:#fafbff}
+    .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:11px;margin-bottom:18px}
+    .metric{background:#fff;border:1px solid rgba(66,133,244,.15);border-radius:9px;padding:13px 15px;text-align:center}
+    .mv{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--blue);display:block}
+    .ml{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:3px;display:block}
+    .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:99px;
+      font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.08em}
+    .b1{background:#fdecea;color:var(--red)}
+    .b2{background:#fff8e1;color:#f57f17}
+    .b3{background:#e8f5e9;color:var(--green)}
+    .b4{background:#e3f2fd;color:var(--blue)}
+    .tipbox{background:#f3f7ff;border-left:3px solid var(--blue);padding:11px 15px;border-radius:0 8px 8px 0;font-size:13px;color:var(--muted);margin-top:15px}
+    .ptoggle{font-family:var(--mono);font-size:10px;color:var(--blue);cursor:pointer;background:none;border:none;
+      letter-spacing:.08em;margin:16px 0 8px;padding:0;display:flex;align-items:center;gap:5px}
+    .ptoggle::before{content:'▶';transition:transform .2s}
+    .ptoggle.open::before{transform:rotate(90deg)}
+    pre{background:var(--ink);color:#a8ff78;font-family:var(--mono);font-size:11.5px;line-height:1.65;
+      padding:16px;border-radius:8px;overflow-x:auto;display:none;margin-top:6px}
+    pre.vis{display:block;animation:fadeIn .2s}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    /* SECURITY */
+    .sec{margin-top:22px;padding:13px 17px;background:#fff8e1;border:1px solid #ffe082;border-radius:9px;
+      font-size:12.5px;color:#5d4037;display:flex;gap:9px;align-items:flex-start}
+    .sec .ico{font-size:17px;flex-shrink:0}
+    code{background:#eee;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11px}
+    /* FOOTER */
+    footer{text-align:center;margin-top:44px;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.08em}
+    .fdots{display:inline-flex;gap:5px;margin-bottom:7px}
+    .fd{width:6px;height:6px;border-radius:50%}
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="dots">
+      <div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div>
+    </div>
+    <p class="eyebrow">ITCM × Google — Build with AI 2025</p>
+    <h1>Validador de<br><span>Propuestas IA</span></h1>
+    <p class="sub">Envía tu propuesta de proyecto. El servidor la procesará, sanitizará y empaquetará lista para <strong>Gemini API</strong>.</p>
+  </header>
+
+  <div class="card">
+    <form id="pform" novalidate>
+      <div class="row2">
+        <div class="fg">
+          <label for="projectName">Nombre del proyecto <span class="req">*</span></label>
+          <input type="text" id="projectName" name="projectName" placeholder="Ej. MediAssist AI" required maxlength="80">
+        </div>
+        <div class="fg">
+          <label for="category">Categoría</label>
+          <select id="category" name="category">
+            <option>Salud</option>
+            <option selected>Educación</option>
+            <option>Medio Ambiente</option>
+            <option>Seguridad</option>
+            <option>Negocios</option>
+            <option>Entretenimiento</option>
+            <option>General</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label for="proposal">Descripción de la propuesta <span class="req">*</span></label>
+        <textarea id="proposal" name="proposal"
+          placeholder="Describe tu proyecto de IA: qué problema resuelve, cómo funciona, quiénes se benefician y qué tecnologías utilizarías..."
+          required></textarea>
+        <div class="wbar">
+          <div class="wtrack"><div class="wfill" id="wf"></div></div>
+          <span class="wlabel" id="wl">0 palabras</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn" id="sbtn">
+        <div class="spin"></div>
+        <span id="btxt">⚡ Validar y preparar para Gemini</span>
+      </button>
+    </form>
+
+    <div id="result"></div>
+
+    <div class="sec">
+      <span class="ico">🔐</span>
+      <span><strong>Seguridad:</strong> Tu propuesta se procesa íntegramente en el servidor.
+      La API Key de Gemini nunca viaja al navegador — vive en
+      <code>process.env.GEMINI_API_KEY</code> del backend, invisible para el cliente.</span>
+    </div>
+  </div>
+
+  <footer>
+    <div class="fdots">
+      <div class="fd" style="background:var(--blue)"></div>
+      <div class="fd" style="background:var(--red)"></div>
+      <div class="fd" style="background:var(--yellow)"></div>
+      <div class="fd" style="background:var(--green)"></div>
+    </div>
+    <p>Práctica U4 — Programación Web · ITCM · Lenguajes y Autómatas II</p>
+  </footer>
+</div>
+
+<script>
+const textarea = document.getElementById("proposal");
+const wf = document.getElementById("wf");
+const wl = document.getElementById("wl");
+const MIN = 10, TARGET = 80;
+
+function words(t){ return t.trim().split(/\s+/).filter(w=>w.length>0).length }
+
+textarea.addEventListener("input",()=>{
+  const n = words(textarea.value);
+  wf.style.width = Math.min(n/TARGET*100,100)+"%";
+  wl.textContent = n+(n===1?" palabra":" palabras");
+  wl.style.color = n>=MIN?"#34A853":"#EA4335";
+});
+
+const form = document.getElementById("pform");
+const sbtn = document.getElementById("sbtn");
+const btxt = document.getElementById("btxt");
+const result = document.getElementById("result");
+
+form.addEventListener("submit", async e=>{
+  e.preventDefault();
+  const proposal    = textarea.value;
+  const projectName = document.getElementById("projectName").value;
+  const category    = document.getElementById("category").value;
+
+  if(words(proposal)<MIN){
+    showErr(null,{error:"Escribe al menos 10 palabras en la propuesta.",hint:"Una descripción detallada permite una mejor evaluación."});
+    return;
+  }
+
+  sbtn.disabled=true; sbtn.classList.add("loading");
+  btxt.textContent="Procesando…";
+
+  try{
+    const res  = await fetch("/validate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proposal,projectName,category})});
+    const data = await res.json();
+    data.success ? showOk(data) : showErr(res.status,data);
+  }catch(e){
+    showErr(null,{error:"Error de red. ¿Está el servidor corriendo?"});
+  }finally{
+    sbtn.disabled=false; sbtn.classList.remove("loading");
+    btxt.textContent="⚡ Validar y preparar para Gemini";
+  }
+});
+
+const bcls=s=>(["","b1","b2","b3","b4"][s]||"b1");
+const bico=s=>(["","📝","📋","📄","🚀"][s]||"📝");
+
+function showOk(data){
+  const v=data.validation, rp=data.readyPayload;
+  const pj=JSON.stringify({model:rp.model,metadata:rp.metadata,apiKeyNote:rp.apiKeyNote,preview:data.sanitizedPreview},null,2);
+  result.style.display="block";
+  result.innerHTML=`
+    <div class="rhead ok">✅ ${data.message}</div>
+    <div class="rbody">
+      <div class="metrics">
+        <div class="metric"><span class="mv">${v.wordCount}</span><span class="ml">Palabras</span></div>
+        <div class="metric"><span class="mv"><span class="badge ${bcls(v.levelScore)}">${bico(v.levelScore)} ${v.proposalLevel}</span></span><span class="ml">Nivel</span></div>
+        <div class="metric"><span class="mv" style="font-size:13px;color:var(--green)">${rp.model}</span><span class="ml">Modelo destino</span></div>
+      </div>
+      <div class="tipbox">💡 ${v.tip}</div>
+      <p style="margin:17px 0 8px;font-size:12.5px;color:var(--muted)">Vista previa sanitizada:<em style="color:var(--ink);display:block;margin-top:4px">"${esc(data.sanitizedPreview)}"</em></p>
+      <button class="ptoggle" id="pt">Ver payload listo para Gemini API</button>
+      <pre id="pp">${esc(pj)}</pre>
+    </div>`;
+  document.getElementById("pt").addEventListener("click",function(){
+    this.classList.toggle("open");
+    document.getElementById("pp").classList.toggle("vis");
+  });
+  result.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function showErr(st,data){
+  result.style.display="block";
+  result.innerHTML=`
+    <div class="rhead err">❌ ${st?"Error "+st:"Error de validación"}</div>
+    <div class="rbody">
+      <p style="color:var(--red);font-weight:600;margin-bottom:8px">${data.error||"Error inesperado."}</p>
+      ${data.wordCount!==undefined?`<p style="font-size:13px;color:var(--muted)">Palabras detectadas: <strong>${data.wordCount}</strong></p>`:""}
+      ${data.hint?`<div class="tipbox" style="margin-top:11px">💡 ${data.hint}</div>`:""}
+    </div>`;
+  result.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+</script>
+</body>
+</html>
